@@ -71,6 +71,32 @@ npm run dev
 | AI模型配置 | `ai_model_config` | 模型配置 | 模型编号、模型名称、预测目标 |
 | 报告生成 | `report_generate` | 评估报告 | 报告编号、对应桥梁、报告类型 |
 
+## 发布存档与补发复核（新增子系统）
+
+针对“评估报告重开已发布版本时缺少可核对证据”的问题，新增独立的发布存档 /
+补发复核闭环（不改变上面 20 个模块的计数与通用路由约定）：
+
+- 选同桥**已审核预测发布**生成发布存档，冻结当时用于结论的原预测与监测证据；
+  桥名相近（如“象山港跨海大桥”/“象山湾跨海大桥”）但桥梁编号不同的记录精确排除。
+- 同一发布中断重试按发布键/幂等键只记一次已受理存档；发布结果进入带证据关联的
+  待归档清单，审批者可打开原项核对存档原值与真实读数。
+- 温度 21°C 被监测员更正为 18°C 后，旧存档快照仍保留 21°C；从旧存档发起补发
+  复核必须**显式选择继续使用原温度**，复核裁定依据能否用于新结论并返回带哈希
+  核验码的复核回执。
+- 归档查询恢复中/未恢复（`normal/recovering/down`）时，凭补发受理号仍可当场
+  复核补交 21 度旧报告；同受理号断线重试幂等，不产生第二份补交或新发布。
+- 18 度材料另立独立新审核，产出“待签发”新结论与可追查的重新确认入口；
+  原 21 度报告保持已签发不变，旧存档不会变成新发布；再次进入可查剩余可审核人。
+
+后端入口 `app/services/release_archive.py`（`archive_service` 单例）、
+路由 `app/routers/archive.py`（`/api/archive/*`）、表与播种在
+`app/archive/`；前端控制台为 `frontend/src/views/ArchiveView.vue`
+（侧栏“发布存档复核”，路由 `/archive`）。
+
+完整场景、接口表与不变量见 [`backend/ARCHIVE_WORKFLOW.md`](backend/ARCHIVE_WORKFLOW.md)；
+可执行规格为 `backend/tests/test_release_archive.py`，演练脚本为
+`backend/scripts/demo_archive_scenario.py`（支持服务层与 `--base-url` HTTP 两种模式）。
+
 ## 约定
 
 - 全部模块共享`frontend/src/views/WorkbenchView.vue|tsx`和一套资源路由。
